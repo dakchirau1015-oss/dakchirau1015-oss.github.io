@@ -3,8 +3,20 @@
    만드는 파일: board/index.html, board/<slug>/index.html, sitemap.xml */
 (function (root) {
   var SITE = 'https://yydplus.co.kr';
-  var CSS_VER = '9';
+  var CSS_VER = '10';
   var KAKAO = 'https://open.kakao.com/o/szJtwKyi';
+
+  // 게시판 두 개: column = 글 게시판(/board/), report = 플레이스 성과 보고서(/board/place-report/)
+  var BOARDS = {
+    column: { name: '글 게시판', cat: '칼럼', path: '/board/', en: 'COLUMN', lead: '유광일 본부장이 현장에서 직접 쓰는 온라인 마케팅 이야기',
+      title: '게시판 — 유광일 본부장 칼럼 | Y-PLUS 와이플러스', desc: '6년 현업 온라인 마케터 유광일 본부장이 직접 쓰는 쿠팡·스마트스토어·플레이스 마케팅 이야기.',
+      empty: '아직 올라온 글이 없습니다. 곧 첫 글이 올라옵니다.' },
+    report: { name: '플레이스 성과 보고서', cat: '성과 보고서', path: '/board/place-report/', en: 'PLACE REPORT', lead: '실제로 진행한 네이버 플레이스 마케팅의 성과를 보고서로 공개합니다',
+      title: '플레이스 성과 보고서 | Y-PLUS 와이플러스', desc: 'Y-PLUS가 실제로 진행한 네이버 플레이스 마케팅 성과 보고서. 순위·유입 변화를 그대로 공개합니다.',
+      empty: '아직 올라온 성과 보고서가 없습니다. 곧 첫 보고서가 올라옵니다.' }
+  };
+  var REPORT_DIR = 'place-report';
+  function boardOf(p) { return p && p.board === 'report' ? 'report' : 'column'; }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -110,25 +122,33 @@
     return '<a class="b-card" href="/board/' + encodeURIComponent(p.slug) + '/" data-tags="' + esc((p.tags || []).join('|')) + '">' +
       (cover ? '<span class="b-thumb"><img src="' + esc(cover) + '" alt="" loading="lazy"></span>'
              : '<span class="b-thumb b-thumb-empty"><b>' + esc(p.title.slice(0, 1)) + '</b></span>') +
-      '<span class="b-body"><span class="b-cat">칼럼</span><b>' + esc(p.title) + '</b><span class="b-sum">' + esc(summaryOf(p)) + '</span>' +
+      '<span class="b-body"><span class="b-cat' + (boardOf(p) === 'report' ? ' b-cat-r' : '') + '">' + BOARDS[boardOf(p)].cat + '</span><b>' + esc(p.title) + '</b><span class="b-sum">' + esc(summaryOf(p)) + '</span>' +
       '<span class="b-date">' + fmtDate(p.date) + '</span></span></a>';
   }
 
-  function renderList(posts) {
+  function tabs(kind) {
+    return '  <nav class="b-tabs" aria-label="게시판 고르기">' + ['column', 'report'].map(function (k) {
+      return '<a href="' + BOARDS[k].path + '"' + (k === kind ? ' class="on" aria-current="page"' : '') + '>' + BOARDS[k].name + '</a>';
+    }).join('') + '</nav>\n';
+  }
+
+  function renderList(posts, kind) {
+    kind = kind === 'report' ? 'report' : 'column';
+    var B = BOARDS[kind];
     // 비노출(hidden) 글은 게시판 목록·해시태그·다른 글에서만 뺀다 (글 페이지·사이트맵은 남겨 검색엔진이 인식)
-    var list = posts.filter(function (p) { return !p.hidden; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    var list = posts.filter(function (p) { return !p.hidden && boardOf(p) === kind; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
     var tagCount = {};
     list.forEach(function (p) { (p.tags || []).forEach(function (t) { tagCount[t] = (tagCount[t] || 0) + 1; }); });
     var tags = Object.keys(tagCount).sort(function (a, b) { return tagCount[b] - tagCount[a] || (a < b ? -1 : 1); });
-    return head({ title: '게시판 — 유광일 본부장 칼럼 | Y-PLUS 와이플러스', desc: '6년 현업 온라인 마케터 유광일 본부장이 직접 쓰는 쿠팡·스마트스토어·플레이스 마케팅 이야기.', path: '/board/' }) +
+    return head({ title: B.title, desc: B.desc, path: B.path }) +
       header() +
-      '<section class="sub-hero"><div class="inner"><span class="en">COLUMN</span><h1>게시판</h1><p>유광일 본부장이 현장에서 직접 쓰는 온라인 마케팅 이야기</p></div></section>\n' +
-      '<div class="inner board">\n' +
-      '  <div class="b-filter" id="bFilter" hidden><span>#<b id="bTag"></b> 글만 보는 중</span><a href="/board/">전체 보기</a></div>\n' +
+      '<section class="sub-hero"><div class="inner"><span class="en">' + B.en + '</span><h1>' + (kind === 'report' ? B.name : '게시판') + '</h1><p>' + B.lead + '</p></div></section>\n' +
+      '<div class="inner board">\n' + tabs(kind) +
+      '  <div class="b-filter" id="bFilter" hidden><span>#<b id="bTag"></b> 글만 보는 중</span><a href="' + B.path + '">전체 보기</a></div>\n' +
       (list.length ? '  <div class="b-grid" id="bGrid">\n    ' + list.map(card).join('\n    ') + '\n  </div>\n'
-                   : '  <div class="b-empty">아직 올라온 글이 없습니다. 곧 첫 글이 올라옵니다.</div>\n') +
-      (tags.length ? '  <div class="b-tags"><h2>해시태그</h2><div><a href="/board/" class="on" data-tag="">전체</a>' +
-        tags.map(function (t) { return '<a href="/board/?tag=' + encodeURIComponent(t) + '" data-tag="' + esc(t) + '">#' + esc(t) + '</a>'; }).join('') + '</div></div>\n' : '') +
+                   : '  <div class="b-empty">' + B.empty + '</div>\n') +
+      (tags.length ? '  <div class="b-tags"><h2>해시태그</h2><div><a href="' + B.path + '" class="on" data-tag="">전체</a>' +
+        tags.map(function (t) { return '<a href="' + B.path + '?tag=' + encodeURIComponent(t) + '" data-tag="' + esc(t) + '">#' + esc(t) + '</a>'; }).join('') + '</div></div>\n' : '') +
       '</div>\n' + footer() + commonScript +
       '<script>\n(function(){\n' +
       '  var tag=new URLSearchParams(location.search).get("tag");if(!tag)return;\n' +
@@ -139,7 +159,8 @@
   }
 
   function renderPost(post, posts) {
-    var others = posts.filter(function (p) { return p.slug !== post.slug && !p.hidden; })
+    var kind = boardOf(post), B = BOARDS[kind];
+    var others = posts.filter(function (p) { return p.slug !== post.slug && !p.hidden && boardOf(p) === kind; })
       .sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 3);
     var path = '/board/' + encodeURIComponent(post.slug) + '/';
     var ld = JSON.stringify({
@@ -147,25 +168,25 @@
       datePublished: post.date, dateModified: post.updated || post.date,
       author: { '@type': 'Person', name: '유광일' }, mainEntityOfPage: SITE + path
     }).replace(/</g, '\\u003c');
-    return head({ title: post.title + ' | Y-PLUS 게시판', desc: summaryOf(post), path: path, type: 'article', image: coverOf(post),
+    return head({ title: post.title + ' | Y-PLUS ' + (kind === 'report' ? B.name : '게시판'), desc: summaryOf(post), path: path, type: 'article', image: coverOf(post),
       extraHead: '<script type="application/ld+json">' + ld + '</script>\n' }) +
       header() +
       '<article class="inner post">\n' +
-      '  <a class="post-back" href="/board/">← 게시판</a>\n' +
-      '  <span class="b-cat">칼럼</span>\n' +
+      '  <a class="post-back" href="' + B.path + '">← ' + B.name + '</a>\n' +
+      '  <span class="b-cat' + (kind === 'report' ? ' b-cat-r' : '') + '">' + B.cat + '</span>\n' +
       '  <h1>' + esc(post.title) + '</h1>\n' +
       '  <div class="post-meta"><b>유광일 본부장</b><span>' + fmtDate(post.date) + '</span>' +
       (post.updated && fmtDate(post.updated) !== fmtDate(post.date) ? '<span>수정 ' + fmtDate(post.updated) + '</span>' : '') + '</div>\n' +
       '  <div class="post-body">\n' + post.content + '\n  </div>\n' +
       '  <div class="post-cta"><b>우리 매장·상품에 맞는 방향,<br>무료진단으로 먼저 확인하세요</b><div class="btns"><a class="btn btn-w" href="/#contact">무료진단 받기 →</a><a class="btn btn-dark" href="' + KAKAO + '" target="_blank" rel="noopener">카카오톡 상담</a></div></div>\n' +
-      ((post.tags || []).length ? '  <div class="post-tags">' + post.tags.map(function (t) { return '<a href="/board/?tag=' + encodeURIComponent(t) + '">#' + esc(t) + '</a>'; }).join('') + '</div>\n' : '') +
-      (others.length ? '  <div class="post-more"><h2>다른 글</h2><div class="b-grid">' + others.map(card).join('') + '</div></div>\n' : '') +
+      ((post.tags || []).length ? '  <div class="post-tags">' + post.tags.map(function (t) { return '<a href="' + B.path + '?tag=' + encodeURIComponent(t) + '">#' + esc(t) + '</a>'; }).join('') + '</div>\n' : '') +
+      (others.length ? '  <div class="post-more"><h2>' + (kind === 'report' ? '다른 성과 보고서' : '다른 글') + '</h2><div class="b-grid">' + others.map(card).join('') + '</div></div>\n' : '') +
       '</article>\n' + footer() + commonScript + '</body>\n</html>\n';
   }
 
   function renderSitemap(posts) {
     var today = new Date().toISOString().slice(0, 10);
-    var urls = [['/', today, '1.0'], ['/products/', today, '0.9'], ['/board/', today, '0.8']];
+    var urls = [['/', today, '1.0'], ['/products/', today, '0.9'], ['/board/', today, '0.8'], ['/board/' + REPORT_DIR + '/', today, '0.8']];
     posts.forEach(function (p) { urls.push(['/board/' + encodeURIComponent(p.slug) + '/', (p.updated || p.date).slice(0, 10), '0.7']); });
     return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
       urls.map(function (u) { return '  <url>\n    <loc>' + SITE + u[0] + '</loc>\n    <lastmod>' + u[1] + '</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>' + u[2] + '</priority>\n  </url>'; }).join('\n') +
@@ -173,7 +194,7 @@
   }
 
   var api = { esc: esc, slugify: slugify, fmtDate: fmtDate, textOf: textOf, summaryOf: summaryOf,
-    renderList: renderList, renderPost: renderPost, renderSitemap: renderSitemap, coverOf: coverOf };
+    renderList: renderList, BOARDS: BOARDS, REPORT_DIR: REPORT_DIR, boardOf: boardOf, renderPost: renderPost, renderSitemap: renderSitemap, coverOf: coverOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.BoardRender = api;
 })(this);

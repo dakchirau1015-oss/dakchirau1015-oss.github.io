@@ -7,7 +7,7 @@
 <title>게시판 관리자 | Y-PLUS</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="/site.css?v=9">
+<link rel="stylesheet" href="/site.css?v=10">
 <style>
   body{background:var(--bg)}
   .adm{max-width:900px;margin:0 auto;padding:30px 20px 120px}
@@ -33,7 +33,7 @@
   .list .item:last-child{border-bottom:0}
   .list .item div{flex:1;min-width:0}
   .list .item b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .list .item span{font-size:13px;color:var(--mute)}
+  .list .item .dt{font-size:13px;color:var(--mute)}
   .toolbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:4px;background:var(--card2);border-radius:12px 12px 0 0;padding:8px;border:1px solid rgba(255,255,255,.16);border-bottom:0}
   .toolbar button{background:transparent;border:0;color:#fff;font:inherit;font-size:14px;font-weight:700;padding:8px 11px;border-radius:8px;cursor:pointer}
   .toolbar button:hover{background:rgba(255,255,255,.08)}
@@ -57,6 +57,23 @@
   .list .item.off b{color:var(--mute)}
   .msg{margin-top:12px;font-size:14px;color:#ff8a8a}
   .ok{color:var(--point)}
+  .seg{display:flex;gap:6px;background:var(--bg);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:5px}
+  .seg button{flex:1;background:transparent;border:0;color:var(--mute);font:inherit;font-size:15px;font-weight:700;padding:11px 8px;border-radius:9px;cursor:pointer}
+  .seg button.on{background:var(--main);color:#fff}
+  .seg-sm{display:inline-flex;margin-bottom:6px}
+  .seg-sm button{flex:none;font-size:13.5px;padding:7px 14px}
+  .hint{margin-top:10px;font-size:13.5px;line-height:1.7;color:#ffd48a;background:rgba(255,190,60,.1);border-radius:10px;padding:10px 14px}
+  .badge-b{display:inline-block;font-size:11.5px;font-weight:800;color:#b6d4ff;background:rgba(47,140,255,.18);padding:2px 8px;border-radius:99px;margin-right:6px;vertical-align:2px}
+  .badge-b.r{color:#c9f5d8;background:rgba(40,200,120,.18)}
+  .editor img.sel{outline:3px solid var(--main)!important}
+  .mz{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:14px}
+  .mz-box{background:var(--card);border-radius:18px;padding:18px;width:100%;max-width:1000px;max-height:100%;display:flex;flex-direction:column;gap:12px}
+  .mz-head b{font-size:18px}
+  .mz-head p{font-size:14px;color:var(--mute);margin-top:4px;line-height:1.6}
+  .mz-stage{flex:1;min-height:0;overflow:auto;text-align:center;background:#0c0b0f;border-radius:12px;padding:8px}
+  .mz-stage canvas{max-width:100%;max-height:62vh;touch-action:none;cursor:crosshair;display:inline-block;vertical-align:top}
+  .mz-foot{justify-content:flex-end;align-items:center}
+  .mz-foot span{margin-right:auto;font-size:14px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -94,6 +111,7 @@
         <b style="font-size:18px">올라간 글</b>
         <button class="btn btn-main btn-s" id="newBtn">+ 새 글 쓰기</button>
       </div>
+      <div class="seg seg-sm" id="listSeg"><button type="button" data-k="" class="on">전체</button><button type="button" data-k="column">글 게시판</button><button type="button" data-k="report">플레이스 성과 보고서</button></div>
       <div class="list" id="postList"><p class="muted">불러오는 중…</p></div>
     </div>
   </section>
@@ -101,6 +119,10 @@
   <!-- 글쓰기 -->
   <section id="vEdit" class="hide">
     <div class="box">
+      <div class="field"><label class="l">게시판</label>
+        <div class="seg" id="fBoard"><button type="button" data-k="column" class="on">글 게시판</button><button type="button" data-k="report">플레이스 성과 보고서</button></div>
+        <p class="hint hide" id="reportHint">성과 보고서 사진은 <b>매장명·기간</b>을 꼭 모자이크하세요. 사진을 넣으면 모자이크 창이 바로 열려요. 이미 넣은 사진은 사진을 누른 뒤 위의 [모자이크] 버튼을 누르세요.</p>
+      </div>
       <div class="field"><label class="l" for="fTitle">제목</label><input class="in" id="fTitle" placeholder="글 제목"></div>
       <div class="field"><label class="l" for="fSlug">글 주소<small>yydplus.co.kr/board/<b id="slugShow"></b>/ · 처음 발행 후에는 바뀌지 않아요</small></label><input class="in" id="fSlug" placeholder="제목에서 자동으로 만들어져요"></div>
       <div class="field"><label class="l" for="fSum">요약<small>(선택) 목록과 검색결과에 나오는 한두 줄. 비우면 본문 앞부분을 씁니다</small></label><input class="in" id="fSum" placeholder=""></div>
@@ -116,6 +138,7 @@
           <button type="button" data-cmd="formatBlock" data-val="BLOCKQUOTE">강조 박스</button>
           <button type="button" id="linkBtn">링크</button>
           <button type="button" id="imgBtn">사진</button>
+          <button type="button" id="mzBtn">모자이크</button>
         </div>
         <div class="editor post-body" id="editor" contenteditable="true"></div>
         <input type="file" id="imgFile" accept="image/*" multiple hidden>
@@ -134,7 +157,16 @@
   <button class="btn btn-main btn-s" id="publishBtn">발행</button>
 </div></div>
 
-<script src="/admin/render.js"></script>
+<div class="mz hide" id="mz"><div class="mz-box">
+  <div class="mz-head"><b>모자이크</b><p>가릴 곳(매장명·기간 등)을 마우스나 손가락으로 <b>끌어서 네모</b>를 그리세요. 여러 곳 그릴 수 있어요.</p></div>
+  <div class="mz-stage"><canvas id="mzCanvas"></canvas></div>
+  <div class="row mz-foot"><span id="mzCount">가린 곳 0개</span>
+    <button type="button" class="btn btn-dark btn-s" id="mzUndo">하나 되돌리기</button>
+    <button type="button" class="btn btn-dark btn-s" id="mzCancel">취소</button>
+    <button type="button" class="btn btn-main btn-s" id="mzOk">적용</button></div>
+</div></div>
+
+<script src="/admin/render.js?v=2"></script>
 <script>
 (function(){
   var OWNER = 'dakchirau1015-oss', REPO = 'dakchirau1015-oss.github.io', BRANCH = 'main';
@@ -144,6 +176,7 @@
   var R = window.BoardRender;
   var $ = function(id){ return document.getElementById(id); };
   var token = null, posts = [], editing = null, images = {};
+  var board = 'column', listKind = '', masked = {}, replaced = [], selImg = null;
 
   // ---------- 저장된 열쇠 ----------
   function loadToken(){ try { return localStorage.getItem('ypAdminToken'); } catch (e) { return null; } }
@@ -227,22 +260,33 @@
     $('postList').innerHTML = '<p class="muted">불러오는 중…</p>';
     return readJson('board/posts.json').then(function(p){
       posts = p || [];
-      var sorted = posts.slice().sort(function(a, b){ return a.date < b.date ? 1 : -1; });
+      drawList();
+    });
+  }
+  function drawList(){
+      var sorted = posts.filter(function(p){ return !listKind || R.boardOf(p) === listKind; }).sort(function(a, b){ return a.date < b.date ? 1 : -1; });
       $('postList').innerHTML = sorted.length ? '' : '<p class="muted">아직 글이 없어요. [+ 새 글 쓰기]로 첫 글을 올려보세요.</p>';
       sorted.forEach(function(p){
         var d = document.createElement('div'); d.className = 'item';
-        d.innerHTML = '<div><b></b><span></span></div><button class="btn btn-dark btn-s tg"></button><a class="btn btn-dark btn-s" target="_blank" rel="noopener">보기</a><button class="btn btn-main btn-s ed">수정</button>';
+        d.innerHTML = '<div><b></b><span class="dt"></span></div><button class="btn btn-dark btn-s tg"></button><a class="btn btn-dark btn-s" target="_blank" rel="noopener">보기</a><button class="btn btn-main btn-s ed">수정</button>';
         d.querySelector('b').textContent = p.title;
         if (p.hidden) { d.classList.add('off'); d.querySelector('b').insertAdjacentHTML('afterbegin', '<span class="badge-off">비노출</span>'); }
+        d.querySelector('b').insertAdjacentHTML('afterbegin', R.boardOf(p) === 'report' ? '<span class="badge-b r">성과 보고서</span>' : '<span class="badge-b">글</span>');
         d.querySelector('.tg').textContent = p.hidden ? '노출하기' : '숨기기';
         d.querySelector('.tg').onclick = function(){ toggleHidden(p, this); };
-        d.querySelector('span').textContent = R.fmtDate(p.date) + ((p.tags || []).length ? ' · #' + p.tags.join(' #') : '');
+        d.querySelector('.dt').textContent = R.fmtDate(p.date) + ((p.tags || []).length ? ' · #' + p.tags.join(' #') : '');
         d.querySelector('a').href = '/board/' + encodeURIComponent(p.slug) + '/';
         d.querySelector('.ed').onclick = function(){ openEditor(p.slug); };
         $('postList').appendChild(d);
       });
-    });
   }
+  [].forEach.call(document.querySelectorAll('#listSeg button'), function(b){
+    b.onclick = function(){
+      listKind = b.dataset.k;
+      [].forEach.call(document.querySelectorAll('#listSeg button'), function(x){ x.classList.toggle('on', x === b); });
+      drawList();
+    };
+  });
   $('newBtn').onclick = function(){ openEditor(null); };
   $('backBtn').onclick = function(){
     if (dirty && !confirm('저장하지 않은 내용이 사라져요. 목록으로 갈까요?')) return;
@@ -252,7 +296,7 @@
   // ---------- 글쓰기 ----------
   var dirty = false;
   function openEditor(slug){
-    images = {}; dirty = false; status('');
+    images = {}; masked = {}; replaced = []; selImg = null; dirty = false; status('');
     var ready = slug ? readJson('board/data/' + slug + '.json') : Promise.resolve(null);
     ready.then(function(p){
       editing = p;
@@ -263,6 +307,7 @@
       $('fSum').value = p ? (p.summary || '') : '';
       $('fTags').value = p ? (p.tags || []).join(', ') : '';
       $('fShow').checked = !(p && p.hidden); showTxt();
+      setBoard(p ? R.boardOf(p) : (listKind || 'column'));
       $('editor').innerHTML = p ? p.content : '';
       $('delBtn').classList.toggle('hide', !p);
       show('vEdit');
@@ -272,6 +317,14 @@
     dirty = true;
     if (!editing && !$('fSlug').dataset.touched) { $('fSlug').value = R.slugify($('fTitle').value); $('slugShow').textContent = $('fSlug').value; }
   };
+  function setBoard(k){
+    board = k === 'report' ? 'report' : 'column';
+    [].forEach.call(document.querySelectorAll('#fBoard button'), function(x){ x.classList.toggle('on', x.dataset.k === board); });
+    $('reportHint').classList.toggle('hide', board !== 'report');
+  }
+  [].forEach.call(document.querySelectorAll('#fBoard button'), function(b){
+    b.onclick = function(){ if (b.dataset.k !== board) { setBoard(b.dataset.k); dirty = true; } };
+  });
   function showTxt(){ $('fShowTxt').textContent = $('fShow').checked ? '손님에게 보여요' : '비노출 — 게시판 목록에서만 숨겨요 (검색엔진에는 그대로 노출)'; }
   $('fShow').onchange = function(){ showTxt(); dirty = true; };
   $('fSlug').oninput = function(){ $('fSlug').dataset.touched = '1'; $('slugShow').textContent = R.slugify($('fSlug').value); };
@@ -320,8 +373,91 @@
       return p.then(function(){ return shrink(f); }).then(function(data){
         document.execCommand('insertHTML', false, '<p><img src="' + data + '" alt=""></p><p><br></p>');
         dirty = true;
+        if (board !== 'report') return;
+        var imgs = [].filter.call($('editor').querySelectorAll('img'), function(x){ return x.getAttribute('src') === data; });
+        if (imgs.length) return openMosaic(imgs[imgs.length - 1]);
       });
     }, Promise.resolve()).catch(function(e){ alert(e.message); });
+  }
+
+  // ---------- 모자이크 ----------
+  // 사진을 누르면 고른 사진이 되고, [모자이크] 버튼으로 가리기 창을 연다
+  $('editor').addEventListener('click', function(e){
+    if (selImg) selImg.classList.remove('sel');
+    selImg = e.target.tagName === 'IMG' ? e.target : null;
+    if (selImg) selImg.classList.add('sel');
+  });
+  $('mzBtn').onclick = function(){
+    var all = $('editor').querySelectorAll('img');
+    var img = selImg && $('editor').contains(selImg) ? selImg : (all.length === 1 ? all[0] : null);
+    if (!img) { alert(all.length ? '가릴 사진을 먼저 한 번 누른 뒤 [모자이크]를 누르세요.' : '본문에 사진이 없어요.'); return; }
+    openMosaic(img);
+  };
+  // 네모 안을 큰 칸으로 뭉개서 글자를 읽을 수 없게 한다
+  function pixelate(g, src, r){
+    var x = Math.max(0, Math.round(r.x)), y = Math.max(0, Math.round(r.y));
+    var w = Math.min(src.width - x, Math.round(r.w)), h = Math.min(src.height - y, Math.round(r.h));
+    if (w < 1 || h < 1) return;
+    var block = Math.max(14, Math.round(Math.min(w, h) / 2.5));
+    var sw = Math.max(1, Math.ceil(w / block)), sh = Math.max(1, Math.ceil(h / block));
+    var t = document.createElement('canvas'); t.width = sw; t.height = sh;
+    var tg = t.getContext('2d'); tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = 'high';
+    tg.drawImage(src, x, y, w, h, 0, 0, sw, sh);
+    // 칸이 네모 밖으로 넘치지 않게 네모 안에만 그린다
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.imageSmoothingEnabled = false;
+    g.drawImage(t, 0, 0, sw, sh, x, y, sw * block, sh * block);
+    g.restore();
+  }
+  function openMosaic(imgEl){
+    return new Promise(function(done){
+      var src = new Image();
+      src.onload = function(){
+        var cv = $('mzCanvas'), g = cv.getContext('2d'), boxes = [], cur = null, start = null;
+        cv.width = src.naturalWidth; cv.height = src.naturalHeight;
+        var base = document.createElement('canvas'); base.width = cv.width; base.height = cv.height;
+        base.getContext('2d').drawImage(src, 0, 0);
+        function draw(){
+          g.drawImage(base, 0, 0);
+          boxes.concat(cur ? [cur] : []).forEach(function(r){ pixelate(g, base, r); });
+          g.lineWidth = Math.max(2, cv.width / 400); g.strokeStyle = '#ff3b3b';
+          boxes.concat(cur ? [cur] : []).forEach(function(r){ g.strokeRect(r.x, r.y, r.w, r.h); });
+          $('mzCount').textContent = '가린 곳 ' + boxes.length + '개';
+        }
+        function pt(e){
+          var b = cv.getBoundingClientRect();
+          return { x: Math.min(cv.width, Math.max(0, (e.clientX - b.left) * cv.width / b.width)),
+                   y: Math.min(cv.height, Math.max(0, (e.clientY - b.top) * cv.height / b.height)) };
+        }
+        function norm(a, b){ return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }; }
+        cv.onpointerdown = function(e){ e.preventDefault(); cv.setPointerCapture(e.pointerId); start = pt(e); cur = null; };
+        cv.onpointermove = function(e){ if (!start) return; cur = norm(start, pt(e)); draw(); };
+        cv.onpointerup = cv.onpointercancel = function(e){
+          if (start && cur && cur.w > 4 && cur.h > 4) boxes.push(cur);
+          start = null; cur = null; draw();
+        };
+        $('mzUndo').onclick = function(){ boxes.pop(); draw(); };
+        function close(){ $('mz').classList.add('hide'); cv.onpointerdown = cv.onpointermove = cv.onpointerup = cv.onpointercancel = null; done(); }
+        $('mzCancel').onclick = function(){
+          if (boxes.length && !confirm('그린 네모를 버리고 닫을까요?')) return;
+          close();
+        };
+        $('mzOk').onclick = function(){
+          if (!boxes.length) { alert('가릴 곳을 끌어서 네모를 그려 주세요. 가릴 게 없으면 [취소]를 누르세요.'); return; }
+          var out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height;
+          var og = out.getContext('2d'); og.fillStyle = '#fff'; og.fillRect(0, 0, out.width, out.height); og.drawImage(base, 0, 0);
+          boxes.forEach(function(r){ pixelate(og, base, r); });
+          var data = out.toDataURL('image/jpeg', 0.85);
+          var old = imgEl.getAttribute('src') || '';
+          if (/^\/board\/img\//.test(old)) replaced.push(old.slice(1));
+          imgEl.setAttribute('src', data); masked[data] = 1; dirty = true;
+          close();
+        };
+        draw();
+        $('mz').classList.remove('hide');
+      };
+      src.onerror = function(){ alert('사진을 불러오지 못했어요'); done(); };
+      src.src = imgEl.getAttribute('src');
+    });
   }
 
   // 본문 정리: 허용한 태그·속성만 남긴다
@@ -361,7 +497,7 @@
     var g = gather();
     if (!g.title) { alert('제목을 써 주세요'); return; }
     var now = new Date().toISOString();
-    var p = { title: g.title, slug: g.slug, summary: g.summary, tags: g.tags, content: g.box.innerHTML, date: editing ? editing.date : now, updated: now };
+    var p = { board: board, title: g.title, slug: g.slug, summary: g.summary, tags: g.tags, content: g.box.innerHTML, date: editing ? editing.date : now, updated: now };
     var html = R.renderPost(p, posts.filter(function(x){ return x.slug !== p.slug; }));
     var w = window.open('', '_blank');
     if (!w) { alert('팝업이 막혀 있어요. 팝업을 허용해 주세요.'); return; }
@@ -369,7 +505,7 @@
   };
 
   // ---------- 발행 ----------
-  function meta(p){ return { slug: p.slug, title: p.title, summary: p.summary, excerpt: R.summaryOf(p), tags: p.tags, date: p.date, updated: p.updated, cover: R.coverOf(p), hidden: !!p.hidden }; }
+  function meta(p){ return { board: R.boardOf(p), slug: p.slug, title: p.title, summary: p.summary, excerpt: R.summaryOf(p), tags: p.tags, date: p.date, updated: p.updated, cover: R.coverOf(p), hidden: !!p.hidden }; }
 
   // 목록·사이트맵·모든 글의 '다른 글'을 다시 만든다
   function rebuild(list, changed){
@@ -380,7 +516,8 @@
       if (changed) full.push(changed);
       var files = [
         { path: 'board/posts.json', content: JSON.stringify(list, null, 1) + '\n' },
-        { path: 'board/index.html', content: R.renderList(list) },
+        { path: 'board/index.html', content: R.renderList(list, 'column') },
+        { path: 'board/' + R.REPORT_DIR + '/index.html', content: R.renderList(list, 'report') },
         { path: 'sitemap.xml', content: R.renderSitemap(list) }
       ];
       full.forEach(function(p){ files.push({ path: 'board/' + p.slug + '/index.html', content: R.renderPost(p, list) }); });
@@ -394,10 +531,14 @@
     var g = gather();
     if (!g.title) { alert('제목을 써 주세요'); return; }
     if (!R.textOf(g.box.innerHTML) && !g.box.querySelector('img')) { alert('본문을 써 주세요'); return; }
+    if (board === 'report') {
+      var raw = [].filter.call(g.box.querySelectorAll('img'), function(i){ var s = i.getAttribute('src') || ''; return s.indexOf('data:image/') === 0 && !masked[s]; }).length;
+      if (raw && !confirm('모자이크를 하지 않은 새 사진이 ' + raw + '장 있어요. 매장명·기간이 보이면 안 돼요.\n\n그대로 발행할까요? (취소를 누르면 돌아가서 사진을 누르고 [모자이크]로 가릴 수 있어요)')) return;
+    }
     busy = true; status('최신 목록 확인 중…');
     readJson('board/posts.json').then(function(latest){
       posts = latest || [];
-      if (!editing && posts.some(function(p){ return p.slug === g.slug; })) {
+      if (!editing && (g.slug === R.REPORT_DIR || posts.some(function(p){ return p.slug === g.slug; }))) {
         g.slug = g.slug + '-' + Date.now().toString(36).slice(-4);
       }
       // 새로 넣은 사진(data:)을 파일로 바꾼다
@@ -411,15 +552,18 @@
         if (!img.getAttribute('alt')) img.setAttribute('alt', g.title);
       });
       var now = new Date().toISOString();
-      var post = { slug: g.slug, title: g.title, summary: g.summary, tags: g.tags, content: g.box.innerHTML,
+      var post = { board: board, slug: g.slug, title: g.title, summary: g.summary, tags: g.tags, content: g.box.innerHTML,
         date: editing ? editing.date : now, updated: now, cover: '', hidden: !$('fShow').checked };
       var list = posts.filter(function(p){ return p.slug !== post.slug; }).concat([meta(post)]);
       status(n ? '사진 ' + n + '장과 함께 올리는 중…' : '올리는 중…');
       return rebuild(list, post).then(function(rest){
         files.push({ path: 'board/data/' + post.slug + '.json', content: JSON.stringify(post, null, 1) + '\n' });
+        // 모자이크 전 원본 사진은 저장소에서 지운다 (주소로 열어도 안 보이게)
+        replaced.filter(function(p, i, a){ return a.indexOf(p) === i && post.content.indexOf('/' + p) < 0; })
+          .forEach(function(p){ files.push({ path: p, remove: true }); });
         return commit(files.concat(rest), (editing ? '게시판 글 수정: ' : '게시판 새 글: ') + post.title);
       }).then(function(){
-        dirty = false; editing = post; posts = list;
+        dirty = false; editing = post; posts = list; replaced = []; masked = {};
         $('fSlug').value = post.slug; $('fSlug').disabled = true; $('slugShow').textContent = post.slug;
         $('editor').innerHTML = post.content; $('delBtn').classList.remove('hide');
         status(post.hidden ? '비노출로 저장했어요 (목록엔 안 보이고 검색엔진엔 노출)' : '발행 완료! 1~2분 뒤 게시판에 보여요', true);
