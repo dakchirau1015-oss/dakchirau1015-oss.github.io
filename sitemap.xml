@@ -180,4 +180,10 @@
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
+  <url>
+    <loc>https://yydplus.co.kr/board/%EC%A0%9C%EC%A3%BC%ED%95%A8%EB%8D%95%EB%A7%9B-1225%EC%9D%BC-%EB%85%B8%EC%B6%9C-%EC%84%B1%EA%B3%BC%EB%B3%B4%EA%B3%A0%EC%84%9C/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
 </urlset>
